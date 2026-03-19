@@ -1,0 +1,19 @@
+{
+    "name": "apify-article-working-example",
+    "version": "1.0.0",
+    "type": "module",
+    "dependencies": {
+        "apify": "^3.1.10",
+        "crawlee": "^3.5.4",
+        "playwright": "^1.38.0",
+        "@sentry/node": "^7.60.0"
+    },
+    "scripts": {
+        "start": "node src/main.js",
+        "build": "tsc"
+    },
+    "devDependencies": {
+        "@apify/tsconfig": "^0.1.0",
+        "typescript": "^5.2.2"
+    }
+}

@@ -1,0 +1,9 @@
+{
+    "actorSpecification": 1,
+    "name": "working-example-article",
+    "title": "Working Example for Apify Article",
+    "description": "Standalone mock actor demonstrating multi-stage enrichment and Sentry monitoring.",
+    "version": "1.0",
+    "buildTag": "latest",
+    "dockerfile": "./Dockerfile"
+}
