@@ -22,25 +22,52 @@ router.addDefaultHandler(async ({ page, enqueueLinks, log }) => {
     });
 });
 
-// 2. Enrichment Handler (Multi-stage Pipeline)
-router.addHandler('ENRICH', async ({ page, request, log }) => {
-    const { url } = request;
-    log.info(`Enriching data for: ${url}`);
+// 2. Enrichment Handler (Separate Pipeline with Custom Retries)
+router.addHandler('ENRICH', async ({ page, request, log, crawler }) => {
+    const { url, retryCount = 0 } = request;
+    log.info(`Enriching data for: ${url} (Attempt ${retryCount + 1})`);
 
-    // Measure enrichment health
-    Sentry.captureMessage(`Enrichment started for ${url}`, 'info');
+    // Pro Tip: Log breadcrumbs to Sentry for easier debugging of failed runs
+    Sentry.addBreadcrumb({
+        category: "scraper",
+        message: `Starting enrichment for ${url}`,
+        level: "info",
+    });
 
-    // Tip: Use a separate browser context or clear cookies/headers 
-    // to bypass rate limits when enriching from social/website links.
-    const leadData = {
-        title: await page.title(),
-        url: page.url(),
-        scrapedAt: new Date().toISOString(),
-    };
+    try {
+        // Measure enrichment health
+        Sentry.captureMessage(`Enrichment started for ${url}`, 'info');
 
-    // Save enriched result to public dataset
-    await Dataset.pushData(leadData);
-    
-    // Custom Sentry metric for successful enrichment
-    Sentry.setContext("enrichment_stats", { status: "success", lead: leadData.title });
+        // Isolation: Use a clean context for enrichment to avoid side effects
+        const leadData = {
+            title: await page.title(),
+            url: page.url(),
+            scrapedAt: new Date().toISOString(),
+        };
+
+        // Save enriched result to public dataset
+        await Dataset.pushData(leadData);
+        
+        // Custom Sentry metric for successful enrichment
+        Sentry.setContext("enrichment_stats", { status: "success", lead: leadData.title });
+        log.info(`Successfully enriched: ${leadData.title}`);
+
+    } catch (error: any) {
+        log.error(`Enrichment failed for ${url}: ${error.message}`);
+        
+        // Pro Tip: Custom retry logic for high-value enrichment tasks
+        if (retryCount < 2) {
+            log.warning(`Re-enqueuing ${url} for retry...`);
+            await crawler.addRequests([{
+                url,
+                label: 'ENRICH',
+                userData: { retryCount: retryCount + 1 },
+                uniqueKey: `${url}_retry_${retryCount + 1}`, // Ensure it doesn't get deduped
+            }]);
+        } else {
+            Sentry.captureException(error, {
+                tags: { stage: "enrichment", url },
+            });
+        }
+    }
 });

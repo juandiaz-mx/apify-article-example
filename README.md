@@ -22,10 +22,11 @@ It demonstrates three key professional scraping techniques:
    npx apify run
    ```
 
-## Production Monitoring
-To enable Sentry monitoring, provide your DSN in the actor input:
-```json
-{
-  "sentryDsn": "YOUR_SENTRY_DSN_HERE"
-}
-```
+## Pro Tips for Production-Grade Scraping
+- **JSON-LD vs DOM**: Always prioritize `ld+json` scripts. They are usually more complete and significantly more stable than CSS classes.
+- **Multi-stage Enrichment**: By enqueuing enrichment as a separate task (with its own label/handler), you can manage concurrency and retries independently of the main crawl.
+- **Sentry Integration**: Use breadcrumbs to trace the state of your scraper before an error happens. This is invaluable when debugging proxy-related failures.
+- **Proxy Management**: For production, use residential proxies for the enrichment stage, as business websites are often more sensitive than Google Maps.
+
+## Support
+This example was created for the Apify Content Writing Program. If you have questions, reach out on the Apify Discord!

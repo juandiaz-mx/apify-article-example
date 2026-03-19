@@ -6,6 +6,8 @@ export function initSentry(dsn: string) {
         dsn,
         tracesSampleRate: 1.0,
         environment: process.env.APIFY_IS_AT_HOME ? "production" : "development",
+        // Pro Tip: Enable debug for local testing if needed
+        debug: !process.env.APIFY_IS_AT_HOME,
     });
 
     console.log("Sentry monitoring initialized.");
